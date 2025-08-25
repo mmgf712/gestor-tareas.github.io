@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Tareas</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .app {
+            background: #fff;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            width: 500px;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        .input-group, .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .input-group input, .input-group select, .filter-group select, .filter-group input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            outline: none;
+            width: 100%;
+        }
+        .input-group button, .filter-group button {
+            padding: 10px 15px;
+            border: none;
+            background: #4CAF50;
+            color: white;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+        li {
+            background: #f9f9f9;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #ddd;
+        }
+        li.completed span.task-text {
+            text-decoration: line-through;
+            color: gray;
+        }
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .task-meta {
+            font-size: 12px;
+            color: #555;
+            margin-top: 5px;
+        }
+        .actions button {
+            margin-left: 5px;
+            border: none;
+            cursor: pointer;
+            padding: 5px 8px;
+            border-radius: 6px;
+        }
+        .complete-btn { background: #2196F3; color: white; }
+        .delete-btn { background: #f44336; color: white; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <h1>Gestor de Tareas</h1>
+
+    <div class="input-group">
+        <input type="text" id="taskInput" placeholder="Escribe una tarea...">
+        <select id="taskCategory">
+            <option value="Personal">Personal</option>
+            <option value="Trabajo">Trabajo</option>
+            <option value="Estudio">Estudio</option>
+            <option value="Otro">Otro</option>
+        </select>
+        <input type="date" id="taskDate">
+        <button onclick="addTask()">Agregar</button>
+    </div>
+
+    <div class="filter-group">
+        <select id="filterCategory">
+            <option value="">Todas las categorías</option>
+            <option value="Personal">Personal</option>
+            <option value="Trabajo">Trabajo</option>
+            <option value="Estudio">Estudio</option>
+            <option value="Otro">Otro</option>
+        </select>
+        <input type="date" id="filterDate">
+        <button onclick="applyFilters()">Filtrar</button>
+        <button onclick="resetFilters()">Restablecer</button>
+    </div>
+
+    <ul id="taskList"></ul>
+</div>
+
+<script>
+    const taskInput = document.getElementById('taskInput');
+    const taskCategory = document.getElementById('taskCategory');
+    const taskDate = document.getElementById('taskDate');
+    const taskList = document.getElementById('taskList');
+    const filterCategory = document.getElementById('filterCategory');
+    const filterDate = document.getElementById('filterDate');
+
+    document.addEventListener('DOMContentLoaded', loadTasks);
+
+    function addTask() {
+        const taskText = taskInput.value.trim();
+        const category = taskCategory.value;
+        const date = taskDate.value;
+        if (taskText === '') return;
+
+        const task = { text: taskText, category, date, completed: false };
+        saveTask(task);
+        renderTasks();
+
+        taskInput.value = '';
+        taskDate.value = '';
+    }
+
+    function renderTask(task) {
+        const li = document.createElement('li');
+        if (task.completed) li.classList.add('completed');
+
+        li.innerHTML = `
+        <div class="task-header">
+          <span class="task-text">${task.text}</span>
+          <div class="actions">
+            <button class="complete-btn" onclick="toggleComplete(this)">✔</button>
+            <button class="delete-btn" onclick="deleteTask(this)">✖</button>
+          </div>
+        </div>
+        <div class="task-meta">📂 ${task.category} | 📅 ${task.date || 'Sin fecha'}</div>
+      `;
+        taskList.appendChild(li);
+    }
+
+    function renderTasks() {
+        taskList.innerHTML = '';
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+
+        // Aplicar filtros
+        const selectedCategory = filterCategory.value;
+        const selectedDate = filterDate.value;
+
+        tasks
+            .filter(task => {
+                let categoryMatch = selectedCategory ? task.category === selectedCategory : true;
+                let dateMatch = selectedDate ? task.date === selectedDate : true;
+                return categoryMatch && dateMatch;
+            })
+            .forEach(task => renderTask(task));
+    }
+
+    function toggleComplete(button) {
+        const li = button.closest('li');
+        const text = li.querySelector('.task-text').innerText;
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+        tasks = tasks.map(task => task.text === text ? { ...task, completed: !task.completed } : task);
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+        renderTasks();
+    }
+
+    function deleteTask(button) {
+        const li = button.closest('li');
+        const text = li.querySelector('.task-text').innerText;
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+        tasks = tasks.filter(task => task.text !== text);
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+        renderTasks();
+    }
+
+    function saveTask(task) {
+        let tasks = JSON.parse(localStorage.getItem('tasks')) || [];
+        tasks.push(task);
+        localStorage.setItem('tasks', JSON.stringify(tasks));
+    }
+
+    function loadTasks() {
+        renderTasks();
+    }
+
+    function applyFilters() {
+        renderTasks();
+    }
+
+    function resetFilters() {
+        filterCategory.value = '';
+        filterDate.value = '';
+        renderTasks();
+    }
+</script>
+</body>
+</html>
